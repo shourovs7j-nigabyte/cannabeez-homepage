@@ -7,12 +7,13 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const pouches=strains.map((strain,index)=>{const pack=document.createElement('div');pack.className='pack offstage';pack.dataset.strain=String(index);pack.style.setProperty('--pouch-hue',strain.hue+'deg');const image=document.createElement('img');image.src='cannabeez-pouch-generic.png';image.alt=`Cannabeez ${strain.name} single bud zip pouch concept`;image.draggable=false;pack.appendChild(image);return pack;});
 products.replaceChildren(...pouches);
 function selectStrain(index){
-  current=Math.max(0,Math.min(strains.length-1,index));const strain=strains[current];
+  const previous=current;current=Math.max(0,Math.min(strains.length-1,index));const strain=strains[current];
   document.documentElement.style.setProperty('--accent',strain.color);document.documentElement.style.setProperty('--rgb',strain.rgb);
   title.innerHTML=strain.name.split(' ').join('<br>');range.value=current;document.querySelector('#current-number').textContent=String(current+1).padStart(2,'0');
   pouches.forEach((pack,i)=>{let offset=(i-current+strains.length)%strains.length;if(offset>2)offset-=strains.length;const slot=({0:'center',1:'right',2:'far-right','-1':'left','-2':'far-left'})[offset]||'offstage';const entering=pack.classList.contains('offstage')&&slot!=='center';if(entering)pack.style.transition='none';pack.className='pack '+slot;pack.setAttribute('aria-hidden',String(offset!==0));pack.querySelector('img').id=offset===0?'hero-product':'';if(entering){void pack.offsetWidth;requestAnimationFrame(()=>pack.style.transition='');}});
   document.querySelectorAll('.product-card').forEach((card,i)=>card.setAttribute('aria-pressed',String(i===current)));
   const cue=document.querySelector('.hero-bottom a');cue.innerHTML=current===strains.length-1?'SCROLL TO DISCOVER <span>↓</span>':'SCROLL TO CHANGE POUCH <span>↕</span>';
+  if(previous!==current)document.dispatchEvent(new CustomEvent('pouch:change'));
 }
 function measureScene(){scrollStep=Math.max(340,window.innerHeight*.72);scene.style.height=`${window.innerHeight+(strains.length-1)*scrollStep}px`;sceneStart=scene.getBoundingClientRect().top+window.scrollY;updateFromScroll();}
 function updateFromScroll(){scrollFrame=0;const progress=(window.scrollY-sceneStart)/scrollStep;const next=Math.max(0,Math.min(strains.length-1,Math.round(progress)));if(next!==current)selectStrain(next);document.querySelector('.nav').classList.toggle('on-scene',progress>=0&&progress<=strains.length-1);}
@@ -26,7 +27,58 @@ const menu=document.querySelector('#menu'),toggle=document.querySelector('#menu-
 const details=[{symbol:'1',tag:'INDIVIDUALLY WRAPPED',title:'A BUD.<br>OF ITS OWN.',body:'One bud in each pouch. Every piece gets its own space, with individual packaging at the heart of the Cannabeez concept.'},{symbol:'ZIP',tag:'OPEN. CLOSE. REPEAT.',title:'SMALL ZIP.<br>BIG IDEA.',body:'A resealable zip pouch, made for the individual bud format. A simple packaging idea, with every detail considered.'},{symbol:'6',tag:'DIFFERENT BY NATURE',title:'SAME FAMILY.<br>OWN CHARACTER.',body:'Different kinds of kush, brought together in one collection. Each concept has its own color, with the same Cannabeez identity.'}];document.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.detail),d=details[i];document.querySelector('#detail-symbol').textContent=d.symbol;document.querySelector('#detail-symbol').style.fontSize=i===1?'110px':'';document.querySelector('#detail-title').innerHTML=d.title;document.querySelector('#detail-tag').textContent=d.tag;document.querySelector('#detail-body').textContent=d.body;document.querySelectorAll('[data-detail]').forEach((x,j)=>{x.classList.toggle('active',i===j);x.setAttribute('aria-pressed',String(i===j));});document.querySelectorAll('.detail-progress i').forEach((x,j)=>x.style.background=i===j?'var(--accent)':'#333');}));
 document.querySelectorAll('.faq details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('.faq details').forEach(other=>{if(other!==d)other.open=false;});}));document.querySelector('#newsletter').addEventListener('submit',e=>{e.preventDefault();document.querySelector('#form-note').textContent='Thanks for exploring Cannabeez. This preview does not collect email addresses.';document.querySelector('#email').value='';});
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target);}}),{threshold:.1});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
-let audioCtx,osc,gain;document.querySelector('#sound').addEventListener('click',async()=>{const button=document.querySelector('#sound');const on=button.getAttribute('aria-pressed')!=='true';try{if(on){if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();osc=audioCtx.createOscillator();gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=65.41;gain.gain.value=.025;osc.connect(gain);gain.connect(audioCtx.destination);osc.start();}await audioCtx.resume();}else if(audioCtx){await audioCtx.suspend();}button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Disable ambient sound':'Enable ambient sound');document.querySelector('#sound-label').textContent=on?'ON':'OFF';}catch{document.querySelector('#sound-label').textContent='OFF';}});
+// Reference sound design: reveal effects on product and section transitions.
+// The first gesture unlocks audio; scrolling alone may be blocked by the browser.
+const soundButton=document.querySelector('#sound');
+const soundLabel=document.querySelector('#sound-label');
+const soundFiles={change:'pouch-reveal.mp3',enter:'section-enter.mp3',section:'section-reveal.mp3',click:'interface-click.mp3'};
+const soundBytes=Object.fromEntries(Object.entries(soundFiles).map(([name,url])=>[name,fetch(url).then(response=>{if(!response.ok)throw new Error('Sound unavailable');return response.arrayBuffer();}).catch(()=>null)]));
+let soundContext,soundMaster,soundWanted=true,soundReady=false,queuedSound=null;
+const soundBuffers=new Map(),activeSounds=new Set();
+function updateSoundControl(){
+  const playing=soundWanted&&soundContext?.state==='running';
+  soundButton.dataset.audioState=!soundWanted?'muted':playing?'enabled':'waiting';
+  soundButton.setAttribute('aria-pressed',String(playing));
+  soundButton.setAttribute('aria-label',playing?'Mute sound effects':'Enable sound effects');
+  soundButton.title=playing?'Sound effects on — click to mute':'Click to enable the reveal sounds';
+  soundLabel.textContent=playing?'SOUND ON':soundWanted?'ENABLE SOUND':'SOUND OFF';
+}
+function playSound(name,volume=1){
+  if(!soundWanted||!soundContext||soundContext.state!=='running')return;
+  if(!soundBuffers.has(name)){queuedSound={name,volume};return;}
+  const source=soundContext.createBufferSource(),level=soundContext.createGain();
+  source.buffer=soundBuffers.get(name);level.gain.value=volume;
+  source.connect(level).connect(soundMaster);activeSounds.add(source);
+  source.onended=()=>{activeSounds.delete(source);source.disconnect();level.disconnect();soundButton.dataset.lastSoundEnded=name;};
+  source.start();soundButton.dataset.lastSound=name;soundButton.dataset.playedCount=String(Number(soundButton.dataset.playedCount||0)+1);
+}
+function initializeSounds(){
+  if(soundContext)return;
+  soundContext=new(window.AudioContext||window.webkitAudioContext)();
+  soundMaster=soundContext.createGain();soundMaster.gain.value=.5;soundMaster.connect(soundContext.destination);
+  soundContext.addEventListener('statechange',updateSoundControl);
+  Promise.all(Object.entries(soundBytes).map(async([name,bytes])=>{try{const data=await bytes;if(data)soundBuffers.set(name,await soundContext.decodeAudioData(data));}catch{}})).then(()=>{soundReady=true;soundButton.dataset.loadedSounds=String(soundBuffers.size);if(queuedSound){const pending=queuedSound;queuedSound=null;playSound(pending.name,pending.volume);}});
+}
+function unlockSound(){
+  if(!soundWanted)return;
+  try{initializeSounds();soundContext.resume().then(()=>{if(!soundWanted)return;soundMaster.gain.setTargetAtTime(document.hidden?0:.5,soundContext.currentTime,.03);updateSoundControl();}).catch(()=>updateSoundControl());}catch{soundWanted=false;updateSoundControl();}
+}
+soundButton.addEventListener('click',()=>{
+  if(!soundWanted||soundContext?.state!=='running'){soundWanted=true;unlockSound();if(soundReady)playSound('enter',.65);else queuedSound={name:'enter',volume:.65};}
+  else{soundWanted=false;queuedSound=null;soundMaster.gain.setTargetAtTime(0,soundContext.currentTime,.015);activeSounds.forEach(source=>{try{source.stop(soundContext.currentTime+.05);}catch{}});updateSoundControl();}
+});
+function gestureUnlock(event){if(event.target.closest?.('#sound')||!soundWanted)return;if(soundContext?.state!=='running')unlockSound();}
+window.addEventListener('pointerdown',gestureUnlock,{capture:true,passive:true});
+window.addEventListener('keydown',gestureUnlock,{capture:true});
+window.addEventListener('touchstart',gestureUnlock,{capture:true,passive:true});
+window.addEventListener('wheel',gestureUnlock,{passive:true});
+document.addEventListener('pouch:change',()=>playSound('change',.9));
+document.addEventListener('click',event=>{if(event.target.closest('.menu-button,.menu a,.contact-button,[data-detail],.faq summary'))playSound('click',.65);});
+let lastSectionSound=0;
+const soundSections=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting&&window.scrollY>100&&performance.now()-lastSectionSound>650){lastSectionSound=performance.now();playSound(entry.target.id==='one-bud'?'enter':'section',.65);}}},{threshold:.25,rootMargin:'-10% 0px -10% 0px'});
+document.querySelectorAll('#one-bud,#details,.statement,#lineup,#faq').forEach(section=>soundSections.observe(section));
+document.addEventListener('visibilitychange',()=>{if(soundContext&&soundMaster)soundMaster.gain.setTargetAtTime(!document.hidden&&soundWanted?.5:0,soundContext.currentTime,.04);});
+updateSoundControl();
 
 
 
