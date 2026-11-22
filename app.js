@@ -1,205 +1,182 @@
-const products = [
-  {
-    id: 'maggi',
-    brand: 'Maggi',
-    name: 'Original Liquid Seasoning',
-    description: 'A few drops for soups, stir-fries and marinades.',
-    size: '200 mL',
-    category: 'Pantry',
-    wash: '234, 134, 30',
-  },
-  {
-    id: 'bertolli',
-    brand: 'Bertolli',
-    name: 'Extra Virgin Olive Oil',
-    description: 'For dressings, dipping and finishing dishes at the table.',
-    size: '1 L',
-    category: 'Pantry',
-    wash: '140, 169, 52',
-  },
-  {
-    id: 'kikkoman',
-    brand: 'Kikkoman',
-    name: 'Naturally Brewed Soy Sauce',
-    description: 'Classic soy sauce for dipping, marinades and everyday cooking.',
-    size: '150 mL',
-    category: 'Pantry',
-    wash: '196, 104, 57',
-  },
-  {
-    id: 'hersheys',
-    brand: 'Hershey’s',
-    name: 'Chocolate Syrup',
-    description: 'Stir into milk or drizzle over pancakes and ice cream.',
-    size: '24 oz',
-    category: 'Sweets & Baking',
-    wash: '203, 119, 73',
-  },
-  {
-    id: 'foster',
-    brand: 'Foster Clark’s',
-    name: 'Vanilla Custard Powder',
-    description: 'For warm custard, trifles and chilled desserts.',
-    size: '300 g',
-    category: 'Sweets & Baking',
-    format: 'can',
-    wash: '218, 156, 42',
-  },
-  {
-    id: 'gatorade',
-    brand: 'Gatorade',
-    name: 'Cool Blue Thirst Quencher',
-    description: 'An electrolyte sports drink with a berry flavor.',
-    size: '28 fl oz',
-    category: 'Drinks',
-    wash: '54, 138, 223',
-  },
-  {
-    id: 'mushrooms',
-    brand: 'Green Giant',
-    name: 'Sliced Mushrooms',
-    description: 'Ready to add to pasta, pizza or sauces.',
-    size: '170 g drained',
-    category: 'Pantry',
-    format: 'jar',
-  },
-  {
-    id: 'chocolate',
-    brand: 'Hershey’s',
-    name: 'Milk Chocolate Bar',
-    description: 'A classic milk chocolate bar for snacking or sharing.',
-    size: '1.55 oz',
-    category: 'Sweets & Baking',
-    format: 'wide',
-  },
-  {
-    id: 'oxo',
-    brand: 'OXO Good Grips',
-    name: 'Stainless Steel Locking Tongs',
-    description: 'Lockable 12-inch tongs for turning, tossing and serving.',
-    size: '12 in',
-    category: 'Kitchen',
-  },
+const brands = [
+  { name: 'Maggi', category: 'Seasoning sauces', filter: 'Pantry', shape: 'sauce', color: '#efac64', rgb: '239, 172, 100' },
+  { name: 'Bertolli', category: 'Olive oil', filter: 'Pantry', shape: 'oil', color: '#c9c284', rgb: '201, 194, 132' },
+  { name: 'Kikkoman', category: 'Soy sauce', filter: 'Pantry', shape: 'soy', color: '#e38f77', rgb: '227, 143, 119' },
+  { name: 'Hershey’s', category: 'Chocolate syrup', filter: 'Sweets & Baking', shape: 'syrup', color: '#d69b84', rgb: '214, 155, 132' },
+  { name: 'Foster Clark’s', category: 'Custard powder', filter: 'Sweets & Baking', shape: 'tin', color: '#9cbad8', rgb: '156, 186, 216' },
+  { name: 'Gatorade', category: 'Sports drinks', filter: 'Drinks', shape: 'sport', color: '#90c8ed', rgb: '144, 200, 237' },
+];
+
+const catalog = [
+  ...brands.map(({ category, shape, filter }) => ({ name: category, shape, filter })),
+  { name: 'Mushrooms', shape: 'jar', filter: 'Pantry' },
+  { name: 'Chocolate', shape: 'bar', filter: 'Sweets & Baking' },
+  { name: 'Kitchen tools', shape: 'tool', filter: 'Kitchen' },
 ];
 
 const asset = name => window.beDeshiAssets?.[name] ?? '' + name;
-const productImage = id => asset(id + '.webp');
-const featured = products.filter(product => product.wash);
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const wrap = index => (index + brands.length) % brands.length;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const cap = (value, low, high) => Math.max(low, Math.min(high, value));
+const motion = window.Motion;
 const status = document.querySelector('#status');
 
-const showcase = document.querySelector('#brands');
+const experience = document.querySelector('#brands');
 const stage = document.querySelector('#stage');
-const copy = document.querySelector('#trade-copy');
+const intro = document.querySelector('#brand-intro');
+const lineup = document.querySelector('#lineup-view');
+const copy = document.querySelector('#brand-copy');
 const title = document.querySelector('#hero-brand');
-const subtitle = document.querySelector('#hero-product');
-const detail = document.querySelector('#hero-detail');
-const brandList = document.querySelector('#brand-list');
+const category = document.querySelector('#hero-category');
+const range = document.querySelector('#brand-range');
 const previous = document.querySelector('#previous-brand');
 const next = document.querySelector('#next-brand');
-const packshots = document.querySelector('#packshots');
-const sound = document.querySelector('#sound');
-const soundLabel = document.querySelector('#sound-label');
-let audio;
-let soundEnabled = false;
+const explore = document.querySelector('#scroll-explore');
+const scrollBar = document.querySelector('.scroll-indicator span');
+const fallbackRow = [...stage.querySelectorAll('.fallback-bottles .package-shadow')];
+const fallbackLineup = stage.querySelector('.fallback-lineup');
+const pastLastBrand = brands.length - 1;
+const poses = ['overview', 'profile', 'grip', 'cap', 'label', 'liquid', 'statement', 'lineup'];
 
-let activeIndex = -1;
-let start = 0;
-let travel = 1;
+const camera = motion?.springValue(0, { stiffness: 165, damping: 30, mass: .9, restDelta: .001 });
+const ring = motion?.springValue(0, { stiffness: 154, damping: 24, mass: .85, restDelta: .001 });
+const lookX = motion?.springValue(0, { stiffness: 119, damping: 25 });
+const lookY = motion?.springValue(0, { stiffness: 119, damping: 25 });
+let stageStart = 0;
+let brandTravel = 1;
+let lineupTravel = 1;
+let position = 0;
+let progress = 0;
+let active = -1;
 let frame = 0;
-let lastProgress = -1;
-let titleAnimation;
-const glide = window.Motion?.springValue(0, { stiffness: 150, damping: 28, mass: .9, restDelta: .002 });
+let copyAnimation;
+let renderer;
+let loadingRenderer = false;
+let rendererFailed = false;
 
-showcase.style.setProperty('--slide-count', String(featured.length));
-const brandButtons = featured.map((product, index) => {
+function readStage() {
+  return {
+    progress: camera?.get() ?? progress,
+    rotation: ring?.get() ?? position,
+    selected: Math.max(0, active),
+    lookX: lookX?.get() ?? 0,
+    lookY: lookY?.get() ?? 0,
+  };
+}
+
+function shadow(shape) {
+  const model = document.createElement('div');
+  model.className = 'package-shadow';
+  model.dataset.shape = shape;
+  return model;
+}
+
+function brandControl(brand, index, className, parent) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'brand-button';
-  button.textContent = product.brand;
-  button.setAttribute('aria-label', product.brand);
+  button.className = className;
+  button.textContent = brand.name;
   button.addEventListener('click', () => goToBrand(index));
-  brandList.append(button);
+  parent.append(button);
+  return button;
+}
+
+const brandList = document.querySelector('#brand-list');
+const lineupGrid = document.querySelector('#lineup-grid');
+const brandButtons = brands.map((brand, index) => brandControl(brand, index, 'brand-option', brandList));
+const lineupButtons = brands.map((brand, index) => {
+  const model = document.createElement('div');
+  model.className = 'fallback-bottle';
+  model.append(shadow(brand.shape));
+  fallbackLineup.append(model);
+  const button = brandControl(brand, index, 'lineup-picker', lineupGrid);
+  button.style.setProperty('--swatch', brand.color);
   return button;
 });
 
-const slides = featured.map((product, index) => {
-  const shot = index === 0 ? packshots.firstElementChild : document.createElement('div');
-  const image = index === 0 ? shot.querySelector('img') : new Image();
-  shot.className = 'packshot';
-  shot.dataset.format = product.format ?? 'bottle';
-  image.src = productImage(product.id);
-  image.alt = '';
-  image.draggable = false;
-  if (index !== 0) {
-    image.decoding = 'async';
-    shot.append(image);
-    packshots.append(shot);
-  }
-  return shot;
-});
-
-function draw(position) {
-  for (const [index, shot] of slides.entries()) {
-    const offset = index - position;
-    const distance = Math.abs(offset);
-    const opacity = cap(1 - (distance - .095) / .78, 0, 1);
-    const shift = cap(offset, -1, 1);
-    shot.style.setProperty('--visibility', opacity);
-    shot.style.setProperty('--shift', (shift * 92) + 'px');
-    shot.style.setProperty('--lift', (distance * -14) + 'px');
-    shot.style.setProperty('--turn', (shift * 10) + 'deg');
-    shot.style.setProperty('--yaw', (shift * 25) + 'deg');
-    shot.style.setProperty('--size', Math.max(.64, 1 - distance * .2));
-    shot.style.zIndex = String(100 - Math.round(distance * 10));
-  }
-  const wash = 1 - Math.min(.25, Math.abs(position - Math.round(position)) * .55);
-  stage.style.setProperty('--floor-glow', String(wash));
-}
+const sound = document.querySelector('#sound');
+const soundLabel = document.querySelector('#sound-label');
+const audio = new Audio(asset('bottle-reveal.mp3'));
+audio.preload = 'none';
+audio.volume = .42;
+let soundEnabled = false;
 
 function playReveal() {
-  if (!soundEnabled || !audio || document.hidden) return;
+  if (!soundEnabled || document.hidden) return;
   audio.currentTime = 0;
   audio.play().catch(() => {});
 }
 
-function renderBrand(index) {
-  const isInitial = activeIndex === -1;
-  activeIndex = index;
-  const product = featured[index];
-  title.textContent = product.brand;
-  title.classList.toggle('long', product.brand.length >= 10);
-  subtitle.textContent = product.name;
-  detail.textContent = product.description;
-  stage.dataset.brand = product.id;
-  stage.style.setProperty('--wash', product.wash);
-  previous.disabled = index === 0;
-  next.disabled = index === featured.length - 1;
+sound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  sound.setAttribute('aria-pressed', String(soundEnabled));
+  sound.setAttribute('aria-label', soundEnabled ? 'Turn off reveal sounds' : 'Turn on reveal sounds');
+  sound.dataset.audioState = soundEnabled ? 'enabled' : 'muted';
+  soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  if (soundEnabled) playReveal();
+  else audio.pause();
+});
 
+function showBrand(index) {
+  const initial = active === -1;
+  active = index;
+  const brand = brands[index];
+  stage.dataset.brand = brand.shape;
+  title.textContent = brand.name;
+  title.classList.toggle('long-flavor', brand.name.length > 10);
+  category.textContent = brand.category;
+  document.documentElement.style.setProperty('--accent', brand.color);
+  document.documentElement.style.setProperty('--rgb', brand.rgb);
   brandButtons.forEach((button, i) => {
     if (i === index) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');
   });
-  if (!isInitial && !reducedMotion.matches) {
-    titleAnimation?.cancel();
-    titleAnimation = copy.animate(
-      [{ opacity: .57, transform: 'translateY(9px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 260, easing: 'cubic-bezier(.22,.64,.36,1)' },
+  lineupButtons.forEach((button, i) => button.classList.toggle('is-current', i === index));
+  fallbackRow.forEach((model, i) => { model.dataset.shape = brands[wrap(index + i - 1)].shape; });
+  range.value = String(index);
+  range.setAttribute('aria-valuetext', brand.name);
+  previous.disabled = index === 0;
+  next.disabled = index === pastLastBrand;
+  explore.firstElementChild.textContent = index === pastLastBrand ? 'See the brand lineup' : 'Scroll to explore';
+  if (!initial && !reducedMotion.matches) {
+    copyAnimation?.cancel();
+    copyAnimation = copy.animate(
+      [{ opacity: .55, translate: '0 8px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 270, easing: 'ease-out' },
     );
   }
-  if (!isInitial && window.scrollY <= start + travel + 2) playReveal();
+  if (!initial && window.scrollY < stageStart + brandTravel + lineupTravel + 2) playReveal();
+}
+
+function changeMotion(value, spring) {
+  if (reducedMotion.matches) spring?.jump(value);
+  else if (spring?.get() !== value) spring?.set(value);
 }
 
 function updateScroll() {
   frame = 0;
-  const progress = cap((window.scrollY - start) / travel, 0, 1) * (featured.length - 1);
-  const index = Math.round(progress);
-  if (index !== activeIndex) renderBrand(index);
-  if (progress === lastProgress) return;
-  lastProgress = progress;
-  if (glide && !reducedMotion.matches) glide.set(progress);
-  else draw(progress);
+  const y = window.scrollY;
+  const distance = y - stageStart;
+  const nextPosition = clamp(distance / brandTravel, 0, 1) * pastLastBrand;
+  const closing = clamp((distance - brandTravel) / lineupTravel, 0, 1);
+  const nextProgress = nextPosition + closing * 2;
+  if (nextPosition !== position) changeMotion(nextPosition, ring);
+  if (nextProgress !== progress) changeMotion(nextProgress, camera);
+  position = nextPosition;
+  progress = nextProgress;
+
+  const index = Math.round(position);
+  if (index !== active) showBrand(index);
+  const showLineup = closing > .83;
+  stage.dataset.scene = showLineup ? 'lineup' : poses[Math.min(6, Math.round(progress))];
+  if (intro.hidden !== showLineup) intro.hidden = showLineup;
+  if (lineup.hidden === showLineup) lineup.hidden = !showLineup;
+  const open = clamp((progress - .23) / 1.39, 0, 1);
+  stage.style.setProperty('--portal-scale', String(1 + open * .58));
+  stage.style.setProperty('--portal-opacity', String(1 - open * .88 + closing * .6));
+  stage.style.setProperty('--tint', String(.13 + open * .2));
+  const pageTravel = document.documentElement.scrollHeight - window.innerHeight;
+  scrollBar.style.transform = 'scaleX(' + clamp(y / Math.max(1, pageTravel), 0, 1) + ')';
 }
 
 function scheduleScroll() {
@@ -207,104 +184,151 @@ function scheduleScroll() {
 }
 
 function measure() {
-  const bounds = showcase.getBoundingClientRect();
-  start = bounds.top + window.scrollY - parseFloat(getComputedStyle(stage).top);
-  travel = Math.max(1, bounds.height - stage.offsetHeight);
+  stageStart = experience.getBoundingClientRect().top + window.scrollY;
+  brandTravel = Math.max(1, experience.querySelector('.brand-travel').offsetHeight);
+  lineupTravel = Math.max(1, experience.querySelector('.lineup-travel').offsetHeight);
   scheduleScroll();
 }
 
-function goToBrand(index) {
-  const destination = cap(index, 0, featured.length - 1);
-  const top = start + destination * travel / (featured.length - 1);
-  window.scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-  status.textContent = featured[destination].brand;
+function goToBrand(index, immediate = false) {
+  const destination = clamp(index, 0, pastLastBrand);
+  window.scrollTo({
+    top: stageStart + destination * brandTravel / pastLastBrand,
+    behavior: immediate || reducedMotion.matches ? 'instant' : 'smooth',
+  });
 }
 
-if (glide) glide.on('change', draw);
-draw(0);
-renderBrand(0);
-measure();
+previous.addEventListener('click', () => goToBrand(active - 1));
+next.addEventListener('click', () => goToBrand(active + 1));
+range.addEventListener('input', () => goToBrand(Number(range.value), true));
+explore.addEventListener('click', () => {
+  if (active === pastLastBrand) {
+    window.scrollTo({ top: stageStart + brandTravel + lineupTravel, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  } else goToBrand(active + 1);
+});
+
+let dragStart;
+intro.addEventListener('pointerdown', event => {
+  if (event.target.closest('a, button, input') || event.button !== 0) return;
+  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  intro.setPointerCapture(event.pointerId);
+});
+intro.addEventListener('pointerup', event => {
+  if (dragStart?.id !== event.pointerId) return;
+  const x = event.clientX - dragStart.x;
+  const y = event.clientY - dragStart.y;
+  dragStart = undefined;
+  if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y)) goToBrand(active - Math.sign(x));
+});
+intro.addEventListener('pointercancel', () => { dragStart = undefined; });
+intro.addEventListener('pointermove', event => {
+  if (event.pointerType === 'touch' || reducedMotion.matches || !renderer) return;
+  const bounds = stage.getBoundingClientRect();
+  lookX?.set(clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1));
+  lookY?.set(clamp((event.clientY - bounds.top) / bounds.height * 2 - 1, -1, 1));
+}, { passive: true });
+intro.addEventListener('pointerleave', () => {
+  lookX?.set(0);
+  lookY?.set(0);
+});
+
+async function enableStage() {
+  if (reducedMotion.matches || loadingRenderer || rendererFailed) return;
+  if (renderer) {
+    renderer.setEnabled(true);
+    return;
+  }
+  loadingRenderer = true;
+  try {
+    const { mountStage } = await import('./hero-motion.js');
+    renderer = mountStage({ canvas: document.querySelector('#bottle-stage'), shell: stage, brands, readStage });
+    renderer.setEnabled(!reducedMotion.matches);
+  } catch (error) {
+    rendererFailed = true;
+    stage.dataset.renderer = 'fallback';
+    console.warn('The stage is using the silhouette layout.', error);
+  } finally {
+    loadingRenderer = false;
+  }
+}
+
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) {
+    renderer?.setEnabled(false);
+    camera?.jump(progress);
+    ring?.jump(position);
+    copyAnimation?.cancel();
+  } else enableStage();
+});
 window.addEventListener('scroll', scheduleScroll, { passive: true });
 window.addEventListener('resize', measure, { passive: true });
 window.addEventListener('pageshow', measure);
-reducedMotion.addEventListener('change', () => {
-  glide?.jump(lastProgress);
-  titleAnimation?.cancel();
-  draw(lastProgress);
-});
 document.fonts?.ready.then(measure);
+showBrand(0);
+measure();
+enableStage();
 
-previous.addEventListener('click', () => goToBrand(activeIndex - 1));
-next.addEventListener('click', () => goToBrand(activeIndex + 1));
-sound.addEventListener('click', () => {
-  soundEnabled = !soundEnabled;
-  sound.setAttribute('aria-pressed', String(soundEnabled));
-  sound.setAttribute('aria-label', soundEnabled ? 'Turn off reveal sounds' : 'Turn on reveal sounds');
-  soundLabel.textContent = soundEnabled ? 'Sound on' : 'Sound off';
-  if (soundEnabled) {
-    if (!audio) {
-      audio = new Audio(asset('bottle-reveal.mp3'));
-      audio.volume = .42;
-    }
-    playReveal();
-  } else {
-    audio?.pause();
+const menu = document.querySelector('#menu');
+const toggle = document.querySelector('#menu-toggle');
+function setMenu(open) {
+  menu.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (open) menu.querySelector('a').focus();
+}
+toggle.addEventListener('click', () => setMenu(menu.hidden));
+menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+document.addEventListener('keydown', event => {
+  if (menu.hidden) return;
+  if (event.key === 'Escape') {
+    setMenu(false);
+    toggle.focus();
+  }
+  if (event.key !== 'Tab') return;
+  const last = menu.querySelector('a:last-child');
+  if (event.shiftKey && document.activeElement === toggle) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    toggle.focus();
   }
 });
 
-const dialog = document.querySelector('#product-dialog');
-const dialogImage = document.querySelector('#dialog-image');
-const dialogBrand = document.querySelector('#dialog-brand');
-const dialogName = document.querySelector('#dialog-name');
-const dialogDescription = document.querySelector('#dialog-description');
-const dialogSize = document.querySelector('#dialog-size');
-
-function showProduct(product) {
-  dialogImage.src = productImage(product.id);
-  dialogImage.alt = product.brand + ' ' + product.name;
-  dialogBrand.textContent = product.brand;
-  dialogName.textContent = product.name;
-  dialogDescription.textContent = product.description;
-  dialogSize.textContent = product.size ?? '';
-  dialogSize.hidden = !product.size;
-  dialog.showModal();
-}
-
-dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => {
-  if (event.target === dialog) dialog.close();
-});
-document.querySelector('#hero-link').addEventListener('click', () => showProduct(featured[activeIndex]));
-
 const categoryFilters = document.querySelector('#category-filters');
 const grid = document.querySelector('#product-grid');
-const categories = ['All', 'Pantry', 'Sweets & Baking', 'Drinks', 'Kitchen'];
-const cards = products.map(product => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'product-card';
-  button.innerHTML = '<span class="card-image"><img alt="" loading="lazy" decoding="async"></span><span class="card-line"><span><span class="card-brand"></span><span class="card-name"></span></span><span class="card-arrow" aria-hidden="true">↗</span></span>';
-  button.querySelector('img').src = productImage(product.id);
-  button.querySelector('.card-brand').textContent = product.brand;
-  button.querySelector('.card-name').textContent = product.name;
-  button.addEventListener('click', () => showProduct(product));
-  return button;
+const cards = catalog.map(item => {
+  const card = document.createElement('article');
+  card.className = 'product-card';
+  const image = document.createElement('div');
+  image.className = 'card-image';
+  image.setAttribute('aria-hidden', 'true');
+  const silhouette = document.createElement('div');
+  silhouette.className = 'card-silhouette';
+  silhouette.append(shadow(item.shape));
+  image.append(silhouette);
+  const name = document.createElement('h3');
+  name.className = 'card-name';
+  name.textContent = item.name;
+  card.append(image, name);
+  return card;
 });
-const filters = categories.map(category => {
+
+const filters = ['All', 'Pantry', 'Sweets & Baking', 'Drinks', 'Kitchen'].map(filter => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'category';
-  button.textContent = category;
-  button.addEventListener('click', () => filterCatalog(category, true));
+  button.textContent = filter;
+  button.addEventListener('click', () => showFilter(filter, true));
   categoryFilters.append(button);
   return button;
 });
 
-function filterCatalog(category, announce) {
-  const visible = cards.filter((_, index) => category === 'All' || products[index].category === category);
+function showFilter(filter, announce) {
+  const visible = cards.filter((_, index) => filter === 'All' || catalog[index].filter === filter);
   grid.replaceChildren(...visible);
-  filters.forEach(button => button.setAttribute('aria-pressed', String(button.textContent === category)));
-  if (announce) status.textContent = visible.length + (visible.length === 1 ? ' product' : ' products');
+  filters.forEach(button => button.setAttribute('aria-pressed', String(button.textContent === filter)));
+  if (announce) status.textContent = visible.length === 1 ? '1 category' : visible.length + ' categories';
 }
 
-filterCatalog('All', false);
+showFilter('All', false);

@@ -3,60 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11100e">
-  <meta name="description" content="Browse imported sauces, olive oil, drinks, sweets, and kitchen essentials at BE দেশি.">
+  <meta name="theme-color" content="#14100d">
+  <meta name="description" content="BE দেশি. Imported groceries, drinks, and kitchen essentials.">
   <title>BE দেশি | Imported Groceries & Kitchen Essentials</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="hero-stage.css">
 </head>
 <body>
-  <a class="skip" href="#shop">Skip to products</a>
-  <header class="masthead">
-    <div class="frame masthead-inner">
-      <a href="#top" class="wordmark" aria-label="BE দেশি home"><img src="be-deshi-logo.png" width="1448" height="1086" alt="BE দেশি"></a>
-      <nav class="main-links" aria-label="Main navigation">
-        <a href="#brands">Brands</a>
-        <a href="#shop">Shop by category</a>
-      </nav>
-      <a class="header-shop" href="#shop">Browse products <span aria-hidden="true">↗</span></a>
+  <a class="skip" href="#shop">Skip to categories</a>
+  <header class="nav">
+    <div class="scroll-indicator" aria-hidden="true"><span></span></div>
+    <a href="#brands" class="wordmark" aria-label="BE দেশি home"><img src="be-deshi-logo.png" width="1448" height="1086" alt="BE দেশি"></a>
+    <div class="nav-right">
+      <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn on reveal sounds">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">SOUND OFF</span>
+      </button>
+      <button class="menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-glyph" aria-hidden="true"></span>MENU</button>
     </div>
   </header>
-  <main id="top">
-    <section class="showcase" id="brands" aria-label="Featured brands">
-      <div class="stage" id="stage">
-        <div class="frame stage-inner">
-          <div class="trade-copy" id="trade-copy">
-            <p class="kicker">IMPORTED FOOD &amp; DRINK</p>
-            <h1 id="hero-brand">Maggi</h1>
-            <p class="hero-product" id="hero-product">Original Liquid Seasoning</p>
-            <p class="hero-detail" id="hero-detail">A few drops for soups, stir-fries and marinades.</p>
-            <button type="button" class="hero-link" id="hero-link">View product <span aria-hidden="true">↗</span></button>
-          </div>
-
-          <div class="product-stage" aria-hidden="true">
-            <div class="studio-light"></div>
-            <div class="floor"></div>
-            <div class="plinth"></div>
-            <div class="packshots" id="packshots">
-              <div class="packshot is-current"><img src="maggi.webp" alt="" fetchpriority="high" draggable="false"></div>
+  <nav class="menu" id="menu" aria-label="Main navigation" hidden>
+    <a href="#brands">Featured brands <span aria-hidden="true">↗</span></a>
+    <a href="#lineup">Brand lineup <span aria-hidden="true">↗</span></a>
+    <a href="#shop">Shop by category <span aria-hidden="true">↗</span></a>
+  </nav>
+  <main>
+    <section class="experience" id="brands" aria-label="Featured brands">
+      <div class="scene-shell" id="stage" data-scene="overview">
+        <div class="scene-viewport" aria-hidden="true">
+          <div class="chamber-wall"></div>
+          <div class="chamber-portal"></div>
+          <div class="chamber-floor"></div>
+          <div class="stage-fallback">
+            <div class="fallback-pedestal"></div>
+            <div class="fallback-bottles">
+              <div class="fallback-bottle fallback-left"><div class="package-shadow" data-shape="sport"></div></div>
+              <div class="fallback-bottle fallback-center"><div class="package-shadow" data-shape="sauce"></div></div>
+              <div class="fallback-bottle fallback-right"><div class="package-shadow" data-shape="oil"></div></div>
             </div>
+            <div class="fallback-lineup"></div>
           </div>
+          <canvas id="bottle-stage"></canvas>
+          <div class="scene-vignette"></div>
+        </div>
 
-          <nav class="brand-navigation" aria-label="Choose a featured brand">
-            <p class="kicker">FEATURED BRANDS</p>
-            <div class="brand-list" id="brand-list"></div>
-          </nav>
-
-          <div class="stage-controls">
-            <button class="sound-button" id="sound" type="button" aria-pressed="false" aria-label="Turn on reveal sounds" title="Toggle reveal sounds">
-              <span class="sound-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">Sound off</span>
-            </button>
-            <div class="step-control">
-              <button id="previous-brand" type="button" aria-label="Previous brand">←</button>
-              <span class="scroll-label">Scroll to explore</span>
-              <button id="next-brand" type="button" aria-label="Next brand">→</button>
+        <div class="scene-chapter intro" id="brand-intro">
+          <div class="chapter-copy intro-copy" id="brand-copy">
+            <p class="eyebrow">IMPORTED FOOD &amp; DRINK</p>
+            <h1 id="hero-brand" aria-live="polite">Maggi</h1>
+            <p id="hero-category">Seasoning sauces</p>
+          </div>
+          <div class="hero-picker" aria-label="Brand carousel">
+            <div class="picker-controls">
+              <button class="arrow prev" id="previous-brand" type="button" aria-label="Previous brand">←</button>
+              <input id="brand-range" type="range" min="0" max="5" value="0" aria-label="Choose a featured brand" aria-valuetext="Maggi">
+              <button class="arrow next" id="next-brand" type="button" aria-label="Next brand">→</button>
             </div>
+            <nav class="brand-list" id="brand-list" aria-label="Choose a featured brand"></nav>
+            <button class="scroll-link" id="scroll-explore" type="button"><span>Scroll to explore</span><span aria-hidden="true">↓</span></button>
           </div>
         </div>
+
+        <div class="scene-chapter lineup-chapter" id="lineup-view" hidden>
+          <div class="range-heading"><h2>The brand lineup.</h2></div>
+          <div class="lineup-controls" id="lineup-grid" aria-label="Explore the featured brands"></div>
+        </div>
+      </div>
+      <div class="scroll-track" aria-hidden="true">
+        <div class="brand-travel"></div>
+        <div class="lineup-travel"></div>
+        <div id="lineup"></div>
       </div>
     </section>
 
@@ -64,32 +79,20 @@
       <div class="frame">
         <div class="catalog-heading">
           <h2 id="catalog-title">Shop by category</h2>
-          <p>Imported groceries, baking favorites, drinks and tools for the kitchen.</p>
+          <p>Imported groceries, baking favorites, drinks and tools for the kitchen. Product listings are coming soon.</p>
         </div>
         <div class="categories" id="category-filters" aria-label="Product categories"></div>
         <div class="product-grid" id="product-grid"></div>
-        <noscript><p>Enable JavaScript to browse the product collection.</p></noscript>
       </div>
     </section>
   </main>
   <footer class="footer">
     <div class="frame footer-inner">
-      <a href="#top" class="wordmark" aria-label="BE দেশি home"><img src="be-deshi-logo.png" width="1448" height="1086" alt="BE দেশি"></a>
+      <a href="#brands" class="wordmark" aria-label="BE দেশি home"><img src="be-deshi-logo.png" width="1448" height="1086" alt="BE দেশি"></a>
       <p>Imported groceries &amp; kitchen essentials</p>
-      <a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      <a class="footer-top" href="#brands">Back to top <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
-
-  <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-name">
-    <button type="button" class="dialog-close" aria-label="Close product details" autofocus>×</button>
-    <div class="dialog-image"><img id="dialog-image" alt=""></div>
-    <div class="dialog-copy">
-      <p class="kicker" id="dialog-brand"></p>
-      <h2 id="dialog-name"></h2>
-      <p class="dialog-description" id="dialog-description"></p>
-      <p class="dialog-size" id="dialog-size"></p>
-    </div>
-  </dialog>
   <span class="visually-hidden" id="status" role="status"></span>
   <script defer src="motion-14.14.0.js"></script>
   <script defer src="app.js"></script>
