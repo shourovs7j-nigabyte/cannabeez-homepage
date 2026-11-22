@@ -16,6 +16,7 @@
   const clampPosition = value => clamp(value, 0, pouches.length - 1);
   let target = position.get();
   let scheduled = 0;
+  let settleTimer;
   let headingAnimation;
   let lightAnimation;
 
@@ -61,8 +62,14 @@
   hero.addEventListener('pouch:progress', ({ detail }) => {
     if (detail === target) return;
     target = detail;
-    if (reduced.matches) position.jump(detail);
-    else position.set(detail);
+    clearTimeout(settleTimer);
+    if (reduced.matches) {
+      position.jump(Math.round(detail));
+      return;
+    }
+    position.set(detail);
+    // Keep page scrolling native, and center the selected pouch at rest.
+    settleTimer = setTimeout(() => position.set(Math.round(target)), 120);
   });
 
   hero.addEventListener('pointermove', event => {
@@ -86,7 +93,8 @@
 
   reduced.addEventListener('change', () => {
     if (reduced.matches) {
-      position.jump(target);
+      clearTimeout(settleTimer);
+      position.jump(Math.round(target));
       pointerX.jump(0);
       pointerY.jump(0);
       headingAnimation?.complete();
