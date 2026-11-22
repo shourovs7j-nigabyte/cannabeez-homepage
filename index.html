@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#080809"><title>Cannabeez — One Bud. One Zip.</title>
   <meta name="description" content="Explore the Cannabeez packaging concept. Different kinds of kush. Individually wrapped. One bud in every zip.">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="hero-stage.css">
 </head>
 <body>
 <a class="skip" href="#collection">Skip to collection</a>
@@ -17,10 +18,21 @@
 <main>
 <section class="hero" id="collection" aria-label="Cannabeez collection">
   <div class="frame"><b></b><b></b><b></b><b></b></div>
-  <div class="ceiling"><div></div></div>
+  <div class="stage-lighting" aria-hidden="true">
+    <div class="stage-floor"></div>
+    <div class="stage-haze"></div>
+    <div class="stage-beam"></div>
+    <div class="stage-fixture"></div>
+    <div class="stage-bloom"></div>
+  </div>
   <div class="hero-eyebrow">CANNABEEZ — ONE BUD. ONE ZIP.</div>
   <div class="side-label">INDIVIDUALLY WRAPPED / DIFFERENT BY NATURE</div>
-  <div class="hero-glow"></div>
+  <div class="stage" aria-hidden="true">
+    <div class="stage-reflection"><img src="cannabeez-pouch-generic.png" alt=""></div>
+    <div class="stage-pedestal"></div>
+    <div class="stage-deck"></div>
+    <div class="stage-rim"></div>
+  </div>
   <div class="products" id="products" aria-live="polite">
     <div class="pack far-left"><img src="cannabeez-pouch-generic.png" alt="Cannabeez packaging concept" draggable="false"></div>
     <div class="pack left"><img src="cannabeez-pouch-generic.png" alt="Cannabeez packaging concept" draggable="false"></div>
@@ -29,7 +41,6 @@
     <div class="pack far-right"><img src="cannabeez-pouch-generic.png" alt="Cannabeez packaging concept" draggable="false"></div>
   </div>
   <button class="arrow prev" aria-label="Previous product">‹<span>‹</span></button><button class="arrow next" aria-label="Next product">›<span>›</span></button>
-  <div class="stage"><div class="stage-top"></div><div class="stage-ring"></div><div class="stage-foot"></div></div>
   <div class="hero-caption"><span class="product-index"><span id="current-number">01</span> / 06</span><h1 id="strain-title">PURPLE<br>KUSH</h1><span class="edition">SINGLE BUD<br>ZIP POUCH</span></div>
   <div class="hero-bottom"><input id="strain-range" type="range" min="0" max="5" value="0" aria-label="Choose a strain"><a href="#one-bud">SCROLL TO DISCOVER <span>↓</span></a></div>
 </section>
@@ -48,7 +59,9 @@
 <section class="faq section" id="faq"><div class="section-number">04 / A LITTLE MORE TO KNOW</div><div class="faq-layout"><h2 class="reveal">YOUR<br><span>QUESTIONS.</span></h2><div class="faq-items"><details><summary>What is Cannabeez?<span>+</span></summary><p>Cannabeez is a brand concept for different kinds of kush, individually wrapped in resealable zip pouches.</p></details><details><summary>How many buds are in each pouch?<span>+</span></summary><p>The format is simple: one bud in each individual zip pouch.</p></details><details><summary>Is the pouch resealable?<span>+</span></summary><p>Yes. The packaging concept uses an individual zip pouch that can be opened and resealed.</p></details><details><summary>Which varieties are in the collection?<span>+</span></summary><p>The six varieties shown here illustrate the collection’s visual direction. The final strain names and product information are still to be confirmed.</p></details><details><summary>Are these the final product photographs?<span>+</span></summary><p>These are digital packaging mockups made for this website concept. Final photography and packaging can replace them when available.</p></details><details><summary>Can I order through this website?<span>+</span></summary><p>This is a brand and packaging preview. Orders and payments are not available here.</p></details></div></div></section>
 <footer class="section" id="contact"><div class="footer-top"><h2>STAY IN<br><span>THE LOOP.</span></h2><div class="signup"><p>Get to know Cannabeez.<br>One bud. One zip. A whole new look.</p><form id="newsletter"><label class="sr-only" for="email">Email address</label><input type="email" id="email" placeholder="YOUR EMAIL ADDRESS" required><button aria-label="Join newsletter">↗</button></form><p class="form-note" id="form-note" role="status">Newsletter preview — no information is sent or stored.</p></div></div><div class="footer-logo">CANNABEEZ®</div><div class="footer-bottom"><span>© 2026 CANNABEEZ</span><span>BRAND & PACKAGING CONCEPT</span><a href="#collection">BACK TO TOP ↑</a></div></footer>
 </main>
-<script src="app.js"></script>
+<script defer src="motion-14.14.0.js"></script>
+<script defer src="app.js"></script>
+<script defer src="hero-motion.js"></script>
 </body></html>
 
 

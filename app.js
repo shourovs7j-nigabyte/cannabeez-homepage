@@ -15,8 +15,22 @@ function selectStrain(index){
   const cue=document.querySelector('.hero-bottom a');cue.innerHTML=current===strains.length-1?'SCROLL TO DISCOVER <span>↓</span>':'SCROLL TO CHANGE POUCH <span>↕</span>';
   if(previous!==current)document.dispatchEvent(new CustomEvent('pouch:change'));
 }
-function measureScene(){scrollStep=Math.max(340,window.innerHeight*.72);scene.style.height=`${window.innerHeight+(strains.length-1)*scrollStep}px`;sceneStart=scene.getBoundingClientRect().top+window.scrollY;updateFromScroll();}
-function updateFromScroll(){scrollFrame=0;const progress=(window.scrollY-sceneStart)/scrollStep;const next=Math.max(0,Math.min(strains.length-1,Math.round(progress)));if(next!==current)selectStrain(next);document.querySelector('.nav').classList.toggle('on-scene',progress>=0&&progress<=strains.length-1);}
+function measureScene(){
+  const heroHeight=hero.clientHeight;
+  scrollStep=Math.max(340,heroHeight*.72);
+  scene.style.height=`${heroHeight+(strains.length-1)*scrollStep}px`;
+  sceneStart=scene.getBoundingClientRect().top+window.scrollY;
+  updateFromScroll();
+}
+function updateFromScroll(){
+  scrollFrame=0;
+  const progress=(window.scrollY-sceneStart)/scrollStep;
+  const position=Math.max(0,Math.min(strains.length-1,progress));
+  const next=Math.round(position);
+  if(next!==current)selectStrain(next);
+  document.querySelector('.nav').classList.toggle('on-scene',progress>=0&&progress<=strains.length-1);
+  hero.dispatchEvent(new CustomEvent('pouch:progress',{detail:position}));
+}
 function goToStrain(index,behavior=reducedMotion.matches?'instant':'smooth'){const next=(index+strains.length)%strains.length;window.scrollTo({top:sceneStart+next*scrollStep,behavior});}
 document.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(updateFromScroll);},{passive:true});window.addEventListener('resize',measureScene);
 document.querySelector('.prev').addEventListener('click',()=>goToStrain(current-1));document.querySelector('.next').addEventListener('click',()=>goToStrain(current+1));range.addEventListener('input',event=>goToStrain(Number(event.target.value),'instant'));

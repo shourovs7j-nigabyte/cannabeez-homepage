@@ -1,0 +1,191 @@
+.hero {
+  --deck-bottom: 20%;
+  --deck-width: clamp(230px, 33vw, 520px);
+  --deck-height: clamp(76px, 14svh, 144px);
+  --light-tilt: 118deg;
+  background: #08090b;
+}
+
+.stage-lighting, .stage-lighting > div {
+  position: absolute;
+  pointer-events: none;
+}
+
+.stage-lighting {
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 65%, #393941 0%, #1b1b21 27%, #101015 49%, transparent 73%),
+    linear-gradient(#050506 10%, #101115 80%, #050506);
+}
+
+.stage-floor {
+  inset: 63% -12% -25%;
+  transform: perspective(370px) rotateX(31deg);
+  transform-origin: center top;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(var(--rgb), .28), transparent 48%),
+    repeating-linear-gradient(90deg, transparent 0 89px, #85859514 90px, transparent 91px 180px),
+    repeating-linear-gradient(0deg, transparent 0 74px, #85859516 75px, transparent 76px 150px),
+    linear-gradient(#2d2d36, #09090b 64%);
+  mask-image: linear-gradient(0deg, transparent 11%, black 65%, transparent 100%);
+}
+
+.stage-haze {
+  inset: 13% -15% 17%;
+  background: radial-gradient(ellipse at 50% 80%, rgba(var(--rgb), .18), transparent 47%),
+    radial-gradient(ellipse at 40% 63%, #a9a9bd23, transparent 62%);
+  filter: blur(28px);
+}
+
+.stage-beam {
+  top: 9%;
+  bottom: 21%;
+  left: 50%;
+  width: min(58%, 900px);
+  transform: translateX(calc(-50% + var(--beam-offset, 0%))) rotate(var(--beam-tilt, 0deg));
+  transform-origin: 50% 0;
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #faf1ff3b, #e4dcff12 49%, rgba(var(--rgb), .16) 93%, transparent);
+  mask-image: radial-gradient(ellipse at 50% 3%, #000 2%, #000a 28%, #0004 62%, transparent 79%);
+}
+
+.stage-fixture {
+  left: 50%;
+  top: 7.7%;
+  transform: translateX(-50%);
+  width: clamp(180px, 26vw, 368px);
+  height: clamp(24px, 6svh, 60px);
+  border-radius: 50%;
+  border: 1px solid #85848a6e;
+  background: radial-gradient(ellipse, #fcf6ff 0 14%, #ccc5db 19%, #7c758a 25%, #1e1d25 35%, #111117 57%, #46444f 68%, #08080a 73%);
+  box-shadow: 0 -10px 0 #101014, 0 -11px 1px #66657464, 0 -21px 0 #0c0c10, 0 -23px 1px #43434c5c, 0 5px 18px #cac1ff18;
+  opacity: .78;
+}
+
+.stage-bloom {
+  left: 26%;
+  right: 26%;
+  bottom: 10%;
+  height: 33%;
+  background: radial-gradient(ellipse, rgba(var(--rgb), .33), transparent 68%);
+  filter: blur(18px);
+  opacity: .55;
+}
+
+.scroll-scene .stage {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--deck-bottom);
+  width: var(--deck-width);
+  height: var(--deck-height);
+  pointer-events: none;
+}
+
+.stage-pedestal, .stage-deck, .stage-rim {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.stage-pedestal {
+  inset: 28% 0 7%;
+  border: 1px solid #88838f6a;
+  background: linear-gradient(90deg, #0a090d, #3c3b46 16%, #17161e 39%, #0b0a0f 65%, #42414d 94%, #15141a);
+  box-shadow: 0 7px 0 #111016, 0 9px 0 #37333e, 0 16px 0 #09090c, 0 21px 29px 10px #000b;
+}
+
+.stage-deck {
+  inset: 0 0 26%;
+  border: 1px solid #ada6b49c;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(var(--rgb), .13) 0 39%, transparent 40%),
+    repeating-radial-gradient(ellipse at 50% 54%, #25243160 0 3%, #9b98a746 3.1% 3.4%, #0a090f9c 3.6% 8%),
+    linear-gradient(166deg, #55515f, #100f17 42%, #2f2d3c 70%, #100f15);
+  box-shadow: inset 0 0 0 5px #1b191f, inset 0 -2px 8px 4px #928b9b5c, 0 6px 5px #040408;
+}
+
+.stage-rim {
+  inset: 50% 0 26%;
+  border-bottom: 2px solid rgba(var(--rgb), .79);
+  filter: drop-shadow(0 3px 6px rgba(var(--rgb), .6));
+}
+
+.stage-reflection {
+  position: absolute;
+  top: 59%;
+  left: 25%;
+  width: 50%;
+  height: 144%;
+  overflow: hidden;
+  mask-image: linear-gradient(black, #0005 36%, transparent 90%);
+  filter: blur(1.7px);
+  opacity: .19;
+}
+
+.stage-reflection img {
+  width: 100%;
+  transform: scaleY(-.52) translateY(44%) rotate(7deg);
+  transform-origin: top;
+  filter: hue-rotate(var(--reflection-hue, 0deg));
+}
+
+.scroll-scene .products {
+  inset: clamp(96px, 15svh, 160px) 0 calc(var(--deck-bottom) + var(--deck-height) * .42);
+  z-index: 5;
+  perspective: 1250px;
+  perspective-origin: 50% 49%;
+}
+
+.scroll-scene .pack {
+  height: clamp(154px, 49svh, 560px);
+  width: auto;
+  aspect-ratio: 1091 / 1442;
+}
+
+.hero[data-motion=active] .pack {
+  display: block;
+  transition: none;
+  filter: brightness(var(--pouch-brightness, 1));
+}
+
+.hero[data-motion=active] .pack img { animation: none; }
+
+.hero[data-motion=active] .pack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: url('cannabeez-pouch-generic.png') center / contain no-repeat;
+  background: linear-gradient(var(--light-tilt), transparent 28%, #f7ebff20 35%, #fbf5ffd9 46%, transparent 61%);
+  mix-blend-mode: screen;
+  opacity: var(--pouch-specular, 0);
+}
+
+.hero .frame { z-index: 6; }
+.hero .hero-eyebrow { display: none; }
+.hero .hero-caption { bottom: 11%; }
+.hero .hero-bottom { bottom: clamp(14px, 3.3svh, 34px); gap: 13px; }
+.hero .hero-caption h1 { font-size: clamp(30px, 6.3svh, 65px); }
+.hero .product-index, .hero .edition { color: #dedbe4; }
+.hero .arrow { top: 46%; color: #ddd; }
+.hero .prev { left: calc(50% - min(22%, 270px)); }
+.hero .next { right: calc(50% - min(22%, 270px)); }
+
+@media (max-width: 760px) {
+  .hero { --deck-bottom: 24%; --deck-width: min(66%, 380px); --deck-height: clamp(66px, 12svh, 113px); }
+  .stage-beam { width: 100%; }
+  .stage-fixture { top: 11%; }
+  .scroll-scene .pack { height: min(46svh, 69vw); }
+  .hero .prev { left: 4%; }
+  .hero .next { right: 4%; }
+  .hero .hero-caption { bottom: 13%; width: 88%; }
+}
+
+@media (max-height: 550px) {
+  .hero { --deck-bottom: 23%; --deck-height: 56px; }
+  .scroll-scene .products { top: 74px; }
+  .scroll-scene .pack { height: min(43svh, 59vw); }
+  .hero .hero-caption { bottom: 10%; }
+  .hero .hero-caption h1 { font-size: 26px; }
+  .hero .hero-bottom { bottom: 7px; gap: 7px; }
+  .hero .hero-bottom a span { font-size: 13px; }
+}
