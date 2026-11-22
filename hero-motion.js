@@ -30,7 +30,7 @@ function makeCanvas(width, height) {
   return canvas;
 }
 
-function makeEnvironment(renderer) {
+export function makeEnvironment(renderer) {
   const studio = new THREE.Scene();
   studio.background = new THREE.Color('#3b2b27');
   const panels = [
@@ -118,6 +118,18 @@ function sampleShot(progress) {
   };
 }
 
+export function addStudioLights(world) {
+  world.add(new THREE.HemisphereLight(0xfde8d8, 0x56415f, 1.65));
+  const key = new THREE.DirectionalLight(0xffeacc, 2.9);
+  key.position.set(-2.7, 3.9, 5);
+  const fill = new THREE.DirectionalLight(0xe3dcff, .97);
+  fill.position.set(3.1, .15, 2.5);
+  const rim = new THREE.PointLight(0xf3a566, 34, 14);
+  rim.position.set(1.6, 3.5, -1.2);
+  world.add(key, fill, rim);
+  return { key, fill, rim };
+}
+
 export function mountStage({ canvas, shell, brands, readStage }) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -131,14 +143,7 @@ export function mountStage({ canvas, shell, brands, readStage }) {
   const shapes = createPlaceholders(brands, world);
   const { platform, shadow, trim } = addPlatform(world);
 
-  world.add(new THREE.HemisphereLight(0xfde8d8, 0x56415f, 1.65));
-  const key = new THREE.DirectionalLight(0xffeacc, 2.9);
-  key.position.set(-2.7, 3.9, 5);
-  const fill = new THREE.DirectionalLight(0xe3dcff, .97);
-  fill.position.set(3.1, .15, 2.5);
-  const rim = new THREE.PointLight(0xf3a566, 34, 14);
-  rim.position.set(1.6, 3.5, -1.2);
-  world.add(key, fill, rim);
+  const { key, fill, rim } = addStudioLights(world);
 
   const accent = new THREE.Color(brands[0].color);
   const desiredAccent = new THREE.Color(brands[0].color);

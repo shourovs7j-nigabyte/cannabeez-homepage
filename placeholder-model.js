@@ -40,6 +40,12 @@ const forms = {
       [.487, .802], [.343, .915], [.237, 1.047], [.234, 1.16], [0, 1.16]],
     cap: [.285, 1.145, 1.407],
   },
+  jar: {
+    body: [[0, -1.10], [.43, -1.10], [.571, -1.075], [.613, -1.02], [.619, -.92],
+      [.615, -.74], [.587, -.65], [.59, .39], [.615, .52], [.593, .61],
+      [.49, .69], [.473, .88], [0, .88]],
+    cap: [.559, .793, 1.089],
+  },
 };
 
 function revolve(profile, corners = 0) {
@@ -66,18 +72,76 @@ function closure([radius, bottom, top]) {
     [radius, top - height * .13], [radius * .91, top - height * .039], [radius * .75, top], [0, top]]);
 }
 
-export function createPlaceholders(brands, world) {
-  const bodyMaterial = new THREE.MeshPhysicalMaterial({
-    color: '#231f21', roughness: .43, metalness: .37, clearcoat: .23, clearcoatRoughness: .43,
+const bodyMaterial = new THREE.MeshPhysicalMaterial({
+  color: '#231f21', roughness: .43, metalness: .37, clearcoat: .23, clearcoatRoughness: .43,
+});
+const capMaterial = new THREE.MeshStandardMaterial({ color: '#201c1d', roughness: .5, metalness: .44 });
+
+function wrappedBar() {
+  const outline = new THREE.Shape();
+  outline.moveTo(-1.12, -.43);
+  outline.lineTo(-.88, -.43);
+  outline.lineTo(-.78, -.39);
+  outline.lineTo(.78, -.39);
+  outline.lineTo(.88, -.43);
+  outline.lineTo(1.12, -.43);
+  outline.lineTo(1.12, .43);
+  outline.lineTo(.88, .43);
+  outline.lineTo(.78, .39);
+  outline.lineTo(-.78, .39);
+  outline.lineTo(-.88, .43);
+  outline.lineTo(-1.12, .43);
+  outline.closePath();
+  const wrapper = new THREE.ExtrudeGeometry(outline, {
+    depth: .12, bevelEnabled: true, bevelThickness: .038, bevelSize: .036, bevelSegments: 4, steps: 1,
   });
-  const capMaterial = new THREE.MeshStandardMaterial({ color: '#201c1d', roughness: .5, metalness: .44 });
+  wrapper.center();
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(wrapper, bodyMaterial));
+  const seam = new THREE.BoxGeometry(.019, .81, .011);
+  for (const end of [-1, 1]) {
+    for (const offset of [.925, .97, 1.015, 1.06]) {
+      const ridge = new THREE.Mesh(seam, capMaterial);
+      ridge.position.set(end * offset, 0, .101);
+      group.add(ridge);
+    }
+  }
+  return group;
+}
+
+function whisk() {
+  const group = new THREE.Group();
+  const handle = revolve([[0, -1.35], [.109, -1.33], [.15, -1.25], [.149, -.48],
+    [.123, -.21], [.105, -.105], [.079, 0], [0, .055]]);
+  group.add(new THREE.Mesh(handle, bodyMaterial));
+  const outline = new THREE.CatmullRomCurve3([
+    [0, -.025], [.16, .29], [.34, .75], [.33, 1.045], [.22, 1.25], [0, 1.31],
+    [-.22, 1.25], [-.33, 1.045], [-.34, .75], [-.16, .29], [0, -.025],
+  ].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  const wire = new THREE.TubeGeometry(outline, 56, .018, 8, false);
+  for (let i = 0; i < 5; i++) {
+    const loop = new THREE.Mesh(wire, capMaterial);
+    loop.rotation.y = i * Math.PI / 5;
+    group.add(loop);
+  }
+  return group;
+}
+
+export function createPlaceholder(shape) {
+  if (shape === 'bar') return wrappedBar();
+  if (shape === 'tool') return whisk();
+  const form = forms[shape];
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(revolve(form.body, form.corners), bodyMaterial);
+  body.scale.z = form.depth ?? 1;
+  group.add(body);
+  if (form.cap) group.add(new THREE.Mesh(closure(form.cap), capMaterial));
+  return group;
+}
+
+export function createPlaceholders(brands, world) {
   return brands.map(brand => {
-    const form = forms[brand.shape];
-    const group = new THREE.Group();
-    const body = new THREE.Mesh(revolve(form.body, form.corners), bodyMaterial);
-    body.scale.z = form.depth ?? 1;
-    group.add(body);
-    if (form.cap) group.add(new THREE.Mesh(closure(form.cap), capMaterial));
+    const group = createPlaceholder(brand.shape);
     world.add(group);
     return group;
   });

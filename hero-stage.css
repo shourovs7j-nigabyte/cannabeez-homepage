@@ -108,7 +108,7 @@
   clip-path: polygon(13% 0, 87% 0, 100% 58%, 84% 100%, 16% 100%, 0 58%);
   opacity: var(--portal-opacity, 1);
 }
-.fallback-bottle { height: 100%; aspect-ratio: .44; position: relative; }
+.fallback-bottle { height: 100%; aspect-ratio: .63; position: relative; }
 .fallback-bottles > .fallback-bottle {
   position: absolute;
   left: 60%;
@@ -307,20 +307,7 @@
 .scroll-link { border: 0; background: none; }
 .arrow:disabled { opacity: .44; cursor: default; }
 .range-heading h2 { text-shadow: 0 4px 20px #0e0909; }
-.package-shadow {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(100deg, #100c0e 0%, #292326 13%, #6b584d 25%, #3c3230 36%, #211a1b 57%, #171113 73%, #463730 91%, #221919 100%);
-  clip-path: polygon(29% 1%, 71% 1%, 74% 19%, 70% 23%, 84% 35%, 95% 49%, 97% 91%, 89% 97%, 75% 100%, 25% 100%, 11% 97%, 3% 91%, 5% 49%, 16% 35%, 30% 23%, 26% 19%);
-}
-.package-shadow[data-shape=sauce] { clip-path: polygon(34% 1%, 66% 1%, 68% 16%, 63% 19%, 66% 40%, 74% 54%, 92% 67%, 95% 77%, 92% 96%, 84% 100%, 16% 100%, 8% 96%, 5% 77%, 8% 67%, 26% 54%, 34% 40%, 37% 19%, 32% 16%); }
-.package-shadow[data-shape=oil] { clip-path: polygon(33% 0, 67% 0, 70% 18%, 65% 21%, 66% 27%, 92% 36%, 98% 41%, 98% 96%, 89% 100%, 11% 100%, 2% 96%, 2% 41%, 8% 36%, 34% 27%, 35% 21%, 30% 18%); }
-.package-shadow[data-shape=soy] { clip-path: polygon(18% 7%, 28% 3%, 72% 3%, 82% 7%, 76% 24%, 66% 24%, 65% 38%, 75% 57%, 91% 76%, 98% 88%, 94% 97%, 83% 100%, 17% 100%, 6% 97%, 2% 88%, 9% 76%, 25% 57%, 35% 38%, 34% 24%, 24% 24%); }
-.package-shadow[data-shape=syrup] { clip-path: polygon(33% 1%, 67% 1%, 72% 20%, 69% 24%, 77% 34%, 91% 46%, 96% 56%, 93% 86%, 87% 97%, 75% 100%, 25% 100%, 13% 97%, 7% 86%, 4% 56%, 9% 46%, 23% 34%, 31% 24%, 28% 20%); }
-.package-shadow[data-shape=tin] { clip-path: polygon(6% 22%, 25% 18%, 75% 18%, 94% 22%, 99% 26%, 97% 92%, 90% 98%, 78% 100%, 22% 100%, 10% 98%, 3% 92%, 1% 26%); }
-.package-shadow[data-shape=jar] { clip-path: polygon(12% 23%, 88% 23%, 92% 42%, 88% 45%, 98% 54%, 98% 92%, 91% 98%, 75% 100%, 25% 100%, 9% 98%, 2% 92%, 2% 54%, 12% 45%, 8% 42%); }
-.package-shadow[data-shape=bar] { clip-path: polygon(0 50%, 99% 39%, 100% 68%, 1% 79%); }
-.package-shadow[data-shape=tool] { clip-path: polygon(89% 6%, 98% 12%, 46% 76%, 36% 91%, 18% 97%, 3% 91%, 5% 79%, 26% 64%); }
+.fallback-bottle .package-model { width: 100%; height: 100%; object-fit: contain; }
 .fallback-bottles .fallback-left { opacity: .77; }
 .fallback-bottles .fallback-right { opacity: .77; }
 

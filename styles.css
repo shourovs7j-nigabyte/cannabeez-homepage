@@ -60,8 +60,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .category[aria-pressed=true] { border-bottom-color: #cb5813; font-weight: 650; }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 16px; }
 .product-card { padding-bottom: 12px; border-bottom: 1px solid #ded4c4; }
-.card-image { display: grid; place-items: center; aspect-ratio: 1.1; background: radial-gradient(ellipse at 51% 33%, #514339, #251e19 80%); overflow: hidden; }
-.card-silhouette { width: min(33%, 108px); height: 71%; filter: drop-shadow(7px 10px 10px #120b07a6); }
+.card-image { position: relative; isolation: isolate; aspect-ratio: 1.1; background: radial-gradient(ellipse at 51% 33%, #514339, #251e19 80%); overflow: hidden; }
+.card-image::before { content: ''; position: absolute; inset: auto 24% 10% 24%; height: 15%; background: radial-gradient(ellipse, #100907a3, transparent 71%); }
+.card-image .package-model { position: absolute; inset: 10% 12%; width: 76%; height: 77%; object-fit: contain; filter: drop-shadow(7px 10px 9px #120b075a); }
 .card-name { display: block; margin-top: 12px; font-size: clamp(13px, 1.08vw, 17px); line-height: 1.28; font-weight: 620; }
 
 .footer { background: var(--night); color: var(--ink); padding: 30px 0; }

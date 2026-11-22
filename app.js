@@ -15,6 +15,7 @@ const catalog = [
 ];
 
 const asset = name => window.beDeshiAssets?.[name] ?? '' + name;
+const packageAsset = shape => asset('model-' + shape + '.webp');
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const wrap = index => (index + brands.length) % brands.length;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,7 +34,7 @@ const previous = document.querySelector('#previous-brand');
 const next = document.querySelector('#next-brand');
 const explore = document.querySelector('#scroll-explore');
 const scrollBar = document.querySelector('.scroll-indicator span');
-const fallbackRow = [...stage.querySelectorAll('.fallback-bottles .package-shadow')];
+const fallbackRow = [...stage.querySelectorAll('.fallback-bottles .package-model')];
 const fallbackLineup = stage.querySelector('.fallback-lineup');
 const pastLastBrand = brands.length - 1;
 const poses = ['overview', 'profile', 'grip', 'cap', 'label', 'liquid', 'statement', 'lineup'];
@@ -64,10 +65,14 @@ function readStage() {
   };
 }
 
-function shadow(shape) {
-  const model = document.createElement('div');
-  model.className = 'package-shadow';
+function packageImage(shape, lazy = false) {
+  const model = new Image();
+  model.className = 'package-model';
   model.dataset.shape = shape;
+  model.alt = '';
+  model.decoding = 'async';
+  if (lazy) model.loading = 'lazy';
+  model.src = packageAsset(shape);
   return model;
 }
 
@@ -87,7 +92,7 @@ const brandButtons = brands.map((brand, index) => brandControl(brand, index, 'br
 const lineupButtons = brands.map((brand, index) => {
   const model = document.createElement('div');
   model.className = 'fallback-bottle';
-  model.append(shadow(brand.shape));
+  model.append(packageImage(brand.shape));
   fallbackLineup.append(model);
   const button = brandControl(brand, index, 'lineup-picker', lineupGrid);
   button.style.setProperty('--swatch', brand.color);
@@ -132,7 +137,12 @@ function showBrand(index) {
     else button.removeAttribute('aria-current');
   });
   lineupButtons.forEach((button, i) => button.classList.toggle('is-current', i === index));
-  fallbackRow.forEach((model, i) => { model.dataset.shape = brands[wrap(index + i - 1)].shape; });
+  fallbackRow.forEach((model, i) => {
+    const shape = brands[wrap(index + i - 1)].shape;
+    if (model.dataset.shape === shape) return;
+    model.dataset.shape = shape;
+    model.src = packageAsset(shape);
+  });
   range.value = String(index);
   range.setAttribute('aria-valuetext', brand.name);
   previous.disabled = index === 0;
@@ -303,10 +313,7 @@ const cards = catalog.map(item => {
   const image = document.createElement('div');
   image.className = 'card-image';
   image.setAttribute('aria-hidden', 'true');
-  const silhouette = document.createElement('div');
-  silhouette.className = 'card-silhouette';
-  silhouette.append(shadow(item.shape));
-  image.append(silhouette);
+  image.append(packageImage(item.shape, true));
   const name = document.createElement('h3');
   name.className = 'card-name';
   name.textContent = item.name;
