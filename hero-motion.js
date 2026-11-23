@@ -1,20 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { createPlaceholders } from './placeholder-model.js';
 
-const TAU = Math.PI * 2;
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
-
-// The original stage camera moves from the opening carousel to the full lineup.
-const shots = [
-  { camera: [0, .55, 7.5], aim: [0, -.05, 0], bottle: [.82, .18, 0], angles: [.045, .11, -.12] },
-  { camera: [0, .34, 5.1], aim: [0, -.05, 0], bottle: [.84, .14, .18], angles: [.055, .28, -.19] },
-  { camera: [0, -.57, 3.6], aim: [0, -.64, 0], bottle: [.68, .16, .14], angles: [0, .43, -.13] },
-  { camera: [0, 1.38, 3.58], aim: [0, 1.14, 0], bottle: [.72, .08, .11], angles: [.02, -.25, .10] },
-  { camera: [0, .37, 4.65], aim: [0, .03, 0], bottle: [.87, .13, .2], angles: [.05, 3.22, -.09] },
-  { camera: [0, .20, 3.92], aim: [0, .28, 0], bottle: [.72, .14, .18], angles: [-.10, 5.91, -.16] },
-  { camera: [0, .86, 5.7], aim: [0, .05, 0], bottle: [1.51, -.02, .2], angles: [.17, 6.52, .32] },
-  { camera: [0, .55, 9.15], aim: [0, -.08, 0], bottle: [0, .1, .1], angles: [.02, TAU, 0] },
-];
 
 function makeTexture(canvas, anisotropy) {
   const texture = new THREE.CanvasTexture(canvas);
@@ -105,18 +92,6 @@ function addPlatform(world) {
   return { platform, shadow, trim };
 }
 
-function sampleShot(progress) {
-  const left = Math.floor(progress);
-  const first = shots[left];
-  const second = shots[Math.min(left + 1, shots.length - 1)];
-  const t = progress - left;
-  return {
-    camera: first.camera.map((value, i) => lerp(value, second.camera[i], t)),
-    aim: first.aim.map((value, i) => lerp(value, second.aim[i], t)),
-    bottle: first.bottle.map((value, i) => lerp(value, second.bottle[i], t)),
-    angles: first.angles.map((value, i) => lerp(value, second.angles[i], t)),
-  };
-}
 
 export function addStudioLights(world) {
   world.add(new THREE.HemisphereLight(0xfde8d8, 0x56415f, 1.65));
@@ -157,55 +132,62 @@ export function mountStage({ canvas, shell, brands, readStage }) {
 
   function draw(time) {
     const state = readStage();
-    const progress = clamp(state.progress, 0, shots.length - 1);
-    const shot = sampleShot(progress);
     const mobile = width <= 700;
-    const rangeMix = smoothstep(progress, 6.12, 7);
-    const wingsVisible = 1 - smoothstep(progress, .12, .97);
-    const [cameraX, cameraY, cameraZ] = shot.camera;
-    const [aimX, aimY, aimZ] = shot.aim;
-    const [focusX, focusY, focusZ] = shot.bottle;
-    const [tilt, yaw, roll] = shot.angles;
-    const viewDepth = cameraZ + (mobile ? (1 - rangeMix) * .48 - rangeMix * 1.45 : 0);
-    camera.position.set(cameraX + state.lookX * .19, cameraY - state.lookY * .09, viewDepth);
-    camera.lookAt(aimX, aimY - (mobile ? lerp(.66, .08, rangeMix) : 0), aimZ);
-    const platformScale = lerp(1, .05, smoothstep(progress, .12, 1.38));
-    platform.visible = platformScale > .065;
+    // The camera reveals the stage once. The products trade places along the orbit.
+    const reveal = smoothstep(state.rotation, 0, .85);
+    const rangeMix = smoothstep(state.lineup, .04, 1);
+    const distance = lerp(lerp(7.5, 7.16, reveal), 9.15, rangeMix);
+    const viewDepth = distance + (mobile ? lerp(lerp(.48, .62, reveal), -1.45, rangeMix) : 0);
+    const aimY = lerp(lerp(-.05, -.015, reveal), -.08, rangeMix);
+    const mobileTilt = mobile ? lerp(lerp(.66, .57, reveal), .08, rangeMix) : 0;
+    const cameraY = lerp(lerp(.55, .43, reveal), .55, rangeMix);
+    camera.position.set(state.lookX * .19, cameraY - state.lookY * .09, viewDepth);
+    camera.lookAt(0, aimY - mobileTilt, 0);
+
+    const platformScale = lerp(lerp(1, .88, reveal), 0, rangeMix);
+    platform.visible = platformScale > .04;
     platform.scale.setScalar(platformScale);
-    platform.position.set(mobile ? 0 : .83, -1.59 - (1 - platformScale) * .38, 0);
+    const focusX = mobile ? 0 : lerp(.82, .88, reveal);
+    platform.position.set(focusX, -1.59 - reveal * .10 - rangeMix * .44, 0);
     shadow.visible = platform.visible;
     shadow.position.x = platform.position.x;
     shadow.material.opacity = platformScale * .84;
 
-    const float = Math.sin(time * .0013) * lerp(.053, .017, smoothstep(progress, .5, 2));
+    const float = Math.sin(time * .0013) * lerp(.053, .037, reveal);
+    const spacingFactor = mobile ? lerp(2.1, 2.22, reveal) : lerp(4.2, 4.58, reveal);
+    const focusY = lerp(.18, .15, reveal);
+    const focusZ = reveal * .05;
+    const frontYaw = lerp(.11, .35, reveal);
+    const frontRoll = lerp(-.12, -.095, reveal);
     const rowSpread = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * viewDepth * camera.aspect;
     const spacing = mobile ? rowSpread * .59 : Math.min(1.8, rowSpread * .29);
+    const halfCount = shapes.length / 2;
     for (const [index, model] of shapes.entries()) {
-      const offset = THREE.MathUtils.euclideanModulo(index - state.rotation + shapes.length / 2, shapes.length) - shapes.length / 2;
+      const offset = THREE.MathUtils.euclideanModulo(index - state.rotation + halfCount, shapes.length) - halfCount;
       const orbit = offset * Math.PI / 6;
       const depth = Math.cos(orbit);
-      const spotlight = Math.cos(clamp(Math.abs(offset), 0, 1) * Math.PI / 2);
-      const primarySize = lerp(spotlight, .63 + .37 * depth, wingsVisible);
-      const left = mobile ? 0 : focusX;
+      const side = smoothstep(Math.abs(offset), 0, 1.55);
+      // The farthest item leaves the frame before it wraps to the other side.
+      const farEdge = 1 - smoothstep(Math.abs(offset), halfCount - .48, halfCount);
+      const primarySize = (.63 + .37 * depth) * (1 - .18 * reveal * side) * farEdge;
       const rangeX = mobile ? (index % 3 - 1) * spacing : (index - (shapes.length - 1) / 2) * spacing;
       const rangeY = mobile ? (index < 3 ? .76 : -.66) : .21;
       const rangeScale = mobile ? .44 : clamp(spacing / 1.9, .53, .81);
       const scale = lerp(primarySize, rangeScale, rangeMix);
       model.visible = scale > .025;
       if (!model.visible) continue;
-      const spacingFactor = lerp(mobile ? 1.65 : 2.55, mobile ? 2.1 : 4.2, wingsVisible);
       const orbitX = Math.sin(orbit) * spacingFactor;
-      const orbitZ = (depth - 1) * lerp(4.1, 2.35, wingsVisible);
-      const flyingY = focusY + float + Math.sin(orbit) * .24 * wingsVisible;
+      const orbitZ = (depth - 1) * lerp(2.35, 3.5, reveal);
+      const flyingY = focusY + float + Math.sin(orbit) * .24;
       model.position.set(
-        lerp(left + orbitX, rangeX, rangeMix),
+        lerp(focusX + orbitX, rangeX, rangeMix),
         lerp(flyingY, rangeY + float * .38, rangeMix),
         lerp(focusZ + orbitZ, Math.cos(rangeX * .48) * .28, rangeMix),
       );
       model.rotation.set(
-        lerp(tilt + state.lookY * .086, -.05, rangeMix),
-        lerp(yaw - offset * .45 * wingsVisible + state.lookX * .18, TAU - rangeX * .075, rangeMix),
-        lerp(roll + Math.sin(orbit) * .36 * wingsVisible, (index % 2 ? .06 : -.06), rangeMix),
+        lerp(.045 + state.lookY * .086, -.05, rangeMix),
+        lerp(frontYaw - offset * .45 + state.lookX * .18, -rangeX * .075, rangeMix),
+        lerp(frontRoll + Math.sin(orbit) * .36, index % 2 ? .06 : -.06, rangeMix),
         'YXZ',
       );
       model.scale.setScalar(scale);
@@ -216,7 +198,7 @@ export function mountStage({ canvas, shell, brands, readStage }) {
     trim.emissive.copy(accent).multiplyScalar(.67);
     key.position.set(-2.9 + state.lookX * 1.45 + Math.sin(time * .00053) * .5, 3.8, 5 + state.lookY);
     fill.color.copy(accent).lerp(neutralFill, .6);
-    rim.intensity = lerp(34, 55, smoothstep(progress, 3, 5));
+    rim.intensity = lerp(lerp(34, 43, reveal), 38, rangeMix);
     renderer.render(world, camera);
     if (shell.dataset.renderer !== 'webgl') shell.dataset.renderer = 'webgl';
   }

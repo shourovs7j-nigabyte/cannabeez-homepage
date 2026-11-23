@@ -36,10 +36,9 @@ const explore = document.querySelector('#scroll-explore');
 const scrollBar = document.querySelector('.scroll-indicator span');
 const fallbackRow = [...stage.querySelectorAll('.fallback-bottles .package-model')];
 const fallbackLineup = stage.querySelector('.fallback-lineup');
-const pastLastBrand = brands.length - 1;
-const poses = ['overview', 'profile', 'grip', 'cap', 'label', 'liquid', 'statement', 'lineup'];
+const lastBrand = brands.length - 1;
 
-const camera = motion?.springValue(0, { stiffness: 165, damping: 30, mass: .9, restDelta: .001 });
+const lineupSpring = motion?.springValue(0, { stiffness: 165, damping: 30, mass: .9, restDelta: .001 });
 const ring = motion?.springValue(0, { stiffness: 154, damping: 24, mass: .85, restDelta: .001 });
 const lookX = motion?.springValue(0, { stiffness: 119, damping: 25 });
 const lookY = motion?.springValue(0, { stiffness: 119, damping: 25 });
@@ -47,8 +46,9 @@ let stageStart = 0;
 let brandTravel = 1;
 let lineupTravel = 1;
 let position = 0;
-let progress = 0;
+let lineupProgress = 0;
 let active = -1;
+let controlIndex = -1;
 let frame = 0;
 let copyAnimation;
 let renderer;
@@ -57,7 +57,7 @@ let rendererFailed = false;
 
 function readStage() {
   return {
-    progress: camera?.get() ?? progress,
+    lineup: lineupSpring?.get() ?? lineupProgress,
     rotation: ring?.get() ?? position,
     selected: Math.max(0, active),
     lookX: lookX?.get() ?? 0,
@@ -143,11 +143,7 @@ function showBrand(index) {
     model.dataset.shape = shape;
     model.src = packageAsset(shape);
   });
-  range.value = String(index);
-  range.setAttribute('aria-valuetext', brand.name);
-  previous.disabled = index === 0;
-  next.disabled = index === pastLastBrand;
-  explore.firstElementChild.textContent = index === pastLastBrand ? 'See the brand lineup' : 'Scroll to explore';
+  explore.firstElementChild.textContent = index === lastBrand ? 'See the brand lineup' : 'Scroll to explore';
   if (!initial && !reducedMotion.matches) {
     copyAnimation?.cancel();
     copyAnimation = copy.animate(
@@ -163,28 +159,50 @@ function changeMotion(value, spring) {
   else if (spring?.get() !== value) spring?.set(value);
 }
 
+function syncBrand(rotation) {
+  const index = clamp(Math.round(rotation), 0, lastBrand);
+  if (index !== active) showBrand(index);
+}
+
+function syncControls(index) {
+  if (controlIndex === index) return;
+  controlIndex = index;
+  range.value = String(index);
+  range.setAttribute('aria-valuetext', brands[index].name);
+  previous.disabled = index === 0;
+  next.disabled = index === lastBrand;
+}
+
+function syncLineup(amount) {
+  const isLineup = amount > .85;
+  if (intro.hidden === isLineup) return;
+  stage.dataset.scene = isLineup ? 'lineup' : 'overview';
+  intro.hidden = isLineup;
+  lineup.hidden = !isLineup;
+}
+
 function updateScroll() {
   frame = 0;
   const y = window.scrollY;
   const distance = y - stageStart;
-  const nextPosition = clamp(distance / brandTravel, 0, 1) * pastLastBrand;
+  const nextPosition = clamp(distance / brandTravel, 0, 1) * lastBrand;
   const closing = clamp((distance - brandTravel) / lineupTravel, 0, 1);
-  const nextProgress = nextPosition + closing * 2;
-  if (nextPosition !== position) changeMotion(nextPosition, ring);
-  if (nextProgress !== progress) changeMotion(nextProgress, camera);
-  position = nextPosition;
-  progress = nextProgress;
-
-  const index = Math.round(position);
-  if (index !== active) showBrand(index);
-  const showLineup = closing > .83;
-  stage.dataset.scene = showLineup ? 'lineup' : poses[Math.min(6, Math.round(progress))];
-  if (intro.hidden !== showLineup) intro.hidden = showLineup;
-  if (lineup.hidden === showLineup) lineup.hidden = !showLineup;
-  const open = clamp((progress - .23) / 1.39, 0, 1);
-  stage.style.setProperty('--portal-scale', String(1 + open * .58));
-  stage.style.setProperty('--portal-opacity', String(1 - open * .88 + closing * .6));
-  stage.style.setProperty('--tint', String(.13 + open * .2));
+  if (nextPosition !== position) {
+    position = nextPosition;
+    changeMotion(position, ring);
+    if (!ring || reducedMotion.matches) syncBrand(position);
+    syncControls(Math.round(position));
+  }
+  if (closing !== lineupProgress) {
+    lineupProgress = closing;
+    changeMotion(lineupProgress, lineupSpring);
+    if (!lineupSpring || reducedMotion.matches) syncLineup(lineupProgress);
+  }
+  const reveal = clamp(position / .85, 0, 1);
+  const open = reveal * reveal * (3 - 2 * reveal);
+  stage.style.setProperty('--portal-scale', String(1 + open * .19 + closing * .39));
+  stage.style.setProperty('--portal-opacity', String(1 - open * .4 + closing * .28));
+  stage.style.setProperty('--tint', String(.13 + open * .12));
   const pageTravel = document.documentElement.scrollHeight - window.innerHeight;
   scrollBar.style.transform = 'scaleX(' + clamp(y / Math.max(1, pageTravel), 0, 1) + ')';
 }
@@ -201,18 +219,18 @@ function measure() {
 }
 
 function goToBrand(index, immediate = false) {
-  const destination = clamp(index, 0, pastLastBrand);
+  const destination = clamp(index, 0, lastBrand);
   window.scrollTo({
-    top: stageStart + destination * brandTravel / pastLastBrand,
+    top: stageStart + destination * brandTravel / lastBrand,
     behavior: immediate || reducedMotion.matches ? 'instant' : 'smooth',
   });
 }
 
-previous.addEventListener('click', () => goToBrand(active - 1));
-next.addEventListener('click', () => goToBrand(active + 1));
+previous.addEventListener('click', () => goToBrand(controlIndex - 1));
+next.addEventListener('click', () => goToBrand(controlIndex + 1));
 range.addEventListener('input', () => goToBrand(Number(range.value), true));
 explore.addEventListener('click', () => {
-  if (active === pastLastBrand) {
+  if (active === lastBrand) {
     window.scrollTo({ top: stageStart + brandTravel + lineupTravel, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   } else goToBrand(active + 1);
 });
@@ -265,7 +283,7 @@ async function enableStage() {
 reducedMotion.addEventListener('change', () => {
   if (reducedMotion.matches) {
     renderer?.setEnabled(false);
-    camera?.jump(progress);
+    lineupSpring?.jump(lineupProgress);
     ring?.jump(position);
     copyAnimation?.cancel();
   } else enableStage();
@@ -274,7 +292,10 @@ window.addEventListener('scroll', scheduleScroll, { passive: true });
 window.addEventListener('resize', measure, { passive: true });
 window.addEventListener('pageshow', measure);
 document.fonts?.ready.then(measure);
-showBrand(0);
+ring?.on('change', syncBrand);
+lineupSpring?.on('change', syncLineup);
+syncBrand(0);
+syncControls(0);
 measure();
 enableStage();
 
