@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "mkdir -p site && tar -xzf be-deshi-preview.tgz -C site",
+  "outputDirectory": "site",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/home",
+      "destination": "/preview-data/home.json"
+    },
+    {
+      "source": "/api/me",
+      "destination": "/preview-data/me.json"
+    },
+    {
+      "source": "/api/shelves",
+      "destination": "/preview-data/shelves.json"
+    },
+    {
+      "source": "/api/product/:sku",
+      "destination": "/preview-data/product/:sku.json"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
+}
